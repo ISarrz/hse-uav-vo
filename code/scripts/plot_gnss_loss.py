@@ -31,6 +31,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--axis", choices=["time", "dist"], default="time")
     ap.add_argument("--max", type=float, default=60)
+    ap.add_argument("--titles", nargs="+", help="подписи панелей вместо имён последовательностей")
+    ap.add_argument("--unit", choices=["cm", "m"], default="cm")
     args = ap.parse_args()
 
     n = len(args.sequences)
@@ -38,18 +40,20 @@ def main():
     rows = (n + 1 + cols - 1) // cols
     fig, axes = plt.subplots(rows, cols, figsize=(4.2 * cols, 3.2 * rows))
     axes = axes.ravel()
-    for ax, seq in zip(axes, args.sequences):
+    titles = args.titles or args.sequences
+    scale = 100 if args.unit == "cm" else 1
+    for ax, seq, title in zip(axes, args.sequences, titles):
         curves = defaultdict(list)
         with open(HERE / f"results/{seq}/gnss_loss_curves.csv") as f:
             for r in csv.DictReader(f):
                 h = float(r["horizon"])
                 if r["axis"] == args.axis and h <= args.max and int(r["n"]) >= MIN_SAMPLES:
-                    curves[r["method"]].append((h, float(r["median_m"]) * 100))
+                    curves[r["method"]].append((h, float(r["median_m"]) * scale))
         for method, (label, color, ls) in METHODS.items():
             pts = curves.get(method)
             if pts:
                 ax.plot(*zip(*pts), color=color, ls=ls, lw=1.6)
-        ax.set_title(seq, fontsize=10)
+        ax.set_title(title, fontsize=10)
         ax.set_xlim(0, args.max)
         ax.set_ylim(bottom=0)
         ax.grid(alpha=0.25, lw=0.5)
@@ -57,7 +61,7 @@ def main():
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
         ax.set_xlabel("время после потери GNSS, с" if args.axis == "time" else "путь после потери GNSS, м", fontsize=8)
-        ax.set_ylabel("ошибка положения, см", fontsize=8)
+        ax.set_ylabel("ошибка положения, " + ("см" if args.unit == "cm" else "м"), fontsize=8)
 
     leg = axes[n]
     leg.axis("off")
