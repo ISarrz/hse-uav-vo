@@ -34,8 +34,11 @@ from evo.tools import file_interface
 
 HERE = Path(__file__).resolve().parent.parent
 RPE_DELTA_M = 10.0
-# запуск считается разошедшимся, если ATE на самом длинном участке больше порога
+# запуск считается разошедшимся, если ATE на самом длинном участке больше
+# max(1 м, 5 % длины этого участка): для коротких полётов EuRoC это 1 м,
+# для полётов на 1-2 км -- десятки метров
 DIVERGENCE_ATE_M = 1.0
+DIVERGENCE_ATE_FRAC = 0.05
 TIME_HORIZONS_S = (10, 30, 60)
 DIST_HORIZONS_M = (10, 25, 50)
 
@@ -72,7 +75,7 @@ MAX_GAP_S = 0.25
 MAX_SPEED_MPS = 5.0  # EuRoC: скорость аппарата не превышает ~2.5 м/с; для других данных -- --max-speed
 
 
-def segments(ts, pos):
+def segments(ts, pos, use_gaps=True):
     """Непрерывные участки онлайн-траектории. Граница участка:
     - пауза: система не выдавала позу (потеря трекинга, сброс, новая карта);
     - скачок позы с невозможной скоростью: система перевела карту в другую
@@ -80,12 +83,13 @@ def segments(ts, pos):
     После границы связь оценки с прежней системой координат потеряна."""
     dt = np.diff(ts)
     speed = np.linalg.norm(np.diff(pos, axis=0), axis=1) / np.maximum(dt, 1e-6)
-    breaks = np.where((dt > MAX_GAP_S) | (speed > MAX_SPEED_MPS))[0] + 1  # см. --max-speed
+    jump = speed > MAX_SPEED_MPS  # см. --max-speed
+    breaks = np.where(((dt > MAX_GAP_S) & use_gaps) | jump)[0] + 1
     return np.split(np.arange(len(ts)), breaks)
 
 
-def longest_segment(ref, est):
-    seg = max(segments(est.timestamps, est.positions_xyz), key=len)
+def longest_segment(ref, est, use_gaps=True):
+    seg = max(segments(est.timestamps, est.positions_xyz, use_gaps), key=len)
     ref, est = copy.deepcopy(ref), copy.deepcopy(est)
     ref.reduce_to_ids(seg)
     est.reduce_to_ids(seg)
@@ -252,6 +256,7 @@ def main():
     globals()["MAX_SPEED_MPS"] = args.max_speed
 
     rows, gnss_rows = [], []
+    failures = defaultdict(int)  # (последовательность, префикс метода) -> число аварийных завершений
     for seq in args.sequences:
         gt = HERE / f"data/{args.dataset}/{seq}/mav0/state_groundtruth_estimate0/data.csv"
         res = HERE / f"results/{seq}"
@@ -259,6 +264,8 @@ def main():
         gt_duration = gt_ts[-1] - gt_ts[0]
         files = sorted(res.glob("*.tum"))
         if args.runs:
+            for f in (res / "runs").glob("*.failed"):
+                failures[(seq, method_name(f.stem))] += 1
             # последний запуск лежит и в results/SEQ, и в runs/: не считаем его дважды
             run_files = sorted((res / "runs").glob("*.tum"))
             in_runs = {method_name(f.stem) for f in run_files}
@@ -273,16 +280,18 @@ def main():
             run = est_path.stem
             method = method_name(run)
             ref, est = load_pair(gt, est_path)
-            # онлайн-траектории могут содержать сбросы: стандартные метрики по ним
-            # считаются по самому длинному непрерывному участку. Итоговые файлы
-            # (петли VINS -- только ключевые кадры) не делятся: паузы в них не сбросы.
-            n_seg = len(segments(est.timestamps, est.positions_xyz)) if is_causal(method) else 1
-            pair = longest_segment(ref, est) if n_seg > 1 else (ref, est)
+            # траектория с разрывами оценивается по самому длинному непрерывному участку.
+            # Онлайн-траектории делятся по паузам и скачкам, итоговые -- только по скачкам
+            # (несколько карт ORB-SLAM3 в разных системах координат); паузы в итоговых
+            # файлах (петли VINS -- только ключевые кадры) не означают сброс
+            causal = is_causal(method)
+            n_seg = len(segments(est.timestamps, est.positions_xyz, causal))
+            pair = longest_segment(ref, est, causal) if n_seg > 1 else (ref, est)
             stats, aligned = standard_metrics(*pair)
             stats["segments"] = n_seg
             # доля полёта, покрытая самым длинным непрерывным участком
             stats["coverage"] = stats["duration_s"] / gt_duration
-            diverged = stats["ate_rmse_m"] > DIVERGENCE_ATE_M
+            diverged = stats["ate_rmse_m"] > max(DIVERGENCE_ATE_M, DIVERGENCE_ATE_FRAC * stats["length_m"])
             rows.append({"sequence": seq, "method": method, "run": run, "diverged": int(diverged), **stats})
 
             if run == method or run == f"{method}_run1":  # на график -- один запуск на метод
@@ -314,7 +323,7 @@ def main():
                         w.writerow({"method": method, **r})
 
     write_csv(HERE / "results/summary.csv", rows)
-    print_summary(rows, args.runs)
+    print_summary(rows, args.runs, failures)
     if gnss_rows:
         write_csv(HERE / "results/gnss_loss_summary.csv", gnss_rows)
         print_gnss(gnss_rows)
@@ -327,7 +336,7 @@ def write_csv(path, rows):
         w.writerows(rows)
 
 
-def print_summary(rows, by_method):
+def print_summary(rows, by_method, failures=None):
     if not by_method:
         print(f"{'последовательность':18s} {'метод':26s} {'поз':>5s} {'путь,м':>7s} {'ATE,см':>7s} {'max,см':>7s} {'дрейф,%':>8s} {'участков':>8s} {'покрытие':>8s}")
         for r in rows:
@@ -338,7 +347,7 @@ def print_summary(rows, by_method):
     groups = defaultdict(list)
     for r in rows:
         groups[(r["sequence"], r["method"])].append(r)
-    print(f"{'последовательность':18s} {'метод':26s} {'запусков':>8s} {'расх.':>5s} {'ATE,см':>13s} {'дрейф,%':>12s} {'покрытие':>8s}")
+    print(f"{'последовательность':18s} {'метод':26s} {'запусков':>8s} {'сбоев':>5s} {'расх.':>5s} {'ATE,см':>13s} {'дрейф,%':>12s} {'покрытие':>8s}")
     for (seq, method), rs in groups.items():
         ok = [r for r in rs if not r["diverged"]]
         ate = np.array([r["ate_rmse_m"] for r in ok]) * 100
@@ -346,7 +355,9 @@ def print_summary(rows, by_method):
         a = f"{ate.mean():5.1f} ± {ate.std():4.1f}" if len(ok) else "-"
         d = f"{drift.mean():4.2f} ± {drift.std():4.2f}" if len(ok) else "-"
         cov = np.mean([r["coverage"] for r in ok]) if ok else float("nan")
-        print(f"{seq:18s} {method:26s} {len(rs):8d} {len(rs) - len(ok):5d} {a:>13s} {d:>12s} {cov:8.0%}")
+        # аварийное завершение: итоговой траектории нет, онлайн-оценка обрывается
+        fails = sum(n for (s, base), n in (failures or {}).items() if s == seq and method.startswith(base))
+        print(f"{seq:18s} {method:26s} {len(rs):8d} {fails:5d} {len(rs) - len(ok):5d} {a:>13s} {d:>12s} {cov:8.0%}")
 
 
 def print_gnss(rows):

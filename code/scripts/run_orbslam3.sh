@@ -3,7 +3,7 @@
 # Использование: scripts/run_orbslam3.sh MH_01_easy [mono_inertial|stereo_inertial|mono|stereo]
 # DATASET=sim CONFIG=sim scripts/run_orbslam3.sh <полёт> mono_inertial  -- данные data/sim/<полёт>,
 #   конфигурация configs/sim/orbslam3_<режим>.yaml (scripts/make_sim_configs.py)
-set -euo pipefail
+set -uo pipefail
 SEQ="$1"; MODE="${2:-mono_inertial}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 DATA="$HERE/data/${DATASET:-euroc}"
@@ -39,12 +39,18 @@ podman run --rm --network=none \
         rm -f /work/online_trajectory.txt
         \$E/$BIN /opt/ORB_SLAM3/Vocabulary/ORBvoc.txt $CFG_PATH /data $TS_PATH orbslam3_$MODE
     " > "$OUT/orbslam3_$MODE.log" 2>&1
+STATUS=$?
+# при аварийном завершении итоговая траектория не сохраняется, но онлайн-оценка
+# записана до момента сбоя -- её конвертируем в любом случае
 
 # ORB-SLAM3 пишет время в наносекундах; для evo переводим в секунды (формат TUM)
 SRC="$OUT/f_orbslam3_$MODE.txt"
 [ "$MODE" = mono ] && SRC="$OUT/kf_orbslam3_$MODE.txt"
-awk '{ printf "%.9f %s %s %s %s %s %s %s\n", $1/1e9, $2, $3, $4, $5, $6, $7, $8 }' "$SRC" > "$OUT/orbslam3_$MODE.tum"
-echo "$SEQ orbslam3_$MODE: $(wc -l < "$OUT/orbslam3_$MODE.tum") поз -> results/$SEQ/orbslam3_$MODE.tum"
+if [ "$STATUS" -eq 0 ] && [ -f "$SRC" ]; then
+    awk '{ printf "%.9f %s %s %s %s %s %s %s\n", $1/1e9, $2, $3, $4, $5, $6, $7, $8 }' "$SRC" > "$OUT/orbslam3_$MODE.tum"
+    rm -f "$SRC"
+    echo "$SEQ orbslam3_$MODE: $(wc -l < "$OUT/orbslam3_$MODE.tum") поз -> results/$SEQ/orbslam3_$MODE.tum"
+fi
 
 # онлайн-оценка (поза в момент кадра, без последующих уточнений) -- только для режимов с IMU
 if [ -f "$OUT/online_trajectory.txt" ]; then
@@ -52,3 +58,6 @@ if [ -f "$OUT/online_trajectory.txt" ]; then
         "$OUT/online_trajectory.txt" "$OUT/orbslam3_config.yaml" "$OUT/orbslam3_${MODE}_online.tum"
     mv "$OUT/online_trajectory.txt" "$OUT/orbslam3_${MODE}_online_raw.txt"
 fi
+
+[ "$STATUS" -eq 0 ] || echo "$SEQ orbslam3_$MODE: аварийное завершение (код $STATUS)"
+exit "$STATUS"
