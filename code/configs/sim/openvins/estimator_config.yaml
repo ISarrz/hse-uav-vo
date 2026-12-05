@@ -114,6 +114,5 @@ use_mask: false
 relative_config_imu: "kalibr_imu_chain.yaml"
 relative_config_imucam: "kalibr_imucam_chain.yaml"
 
-
-
-
+# порог дальности точек для полёта на высоте
+fi_max_dist: 500.0
