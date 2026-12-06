@@ -62,7 +62,7 @@ scripts/run_repeated.sh vins MH_01_easy mono_imu 5     # -> results/MH_01_easy/r
 .venv/bin/python -I scripts/evaluate.py MH_01_easy --runs
 ```
 
-Выводятся среднее и разброс ATE и дрейфа по удачным запускам и число разошедшихся (ATE > 1 м).
+Выводятся среднее и разброс ATE и дрейфа по удачным запускам и число разошедшихся (ATE больше max(1 м, 5 % длины траектории)) и аварийных завершений.
 
 ## Метрика потери GNSS
 
@@ -74,4 +74,30 @@ scripts/run_repeated.sh vins MH_01_easy mono_imu 5     # -> results/MH_01_easy/r
 
 - Считается только по онлайн-оценкам: итоговые траектории уточнены с учётом будущих кадров.
 - Онлайн-траектория делится на непрерывные участки: граница -- пауза в выдаче поз дольше 0,25 с или скачок со скоростью больше 5 м/с (сброс карты, инерциальная инициализация, слияние карт). Окно до t0 и продолжение после t0 берутся с одного участка: после скачка навигация по этой оценке считается потерянной.
-- Выход: `results/<посл.>/gnss_loss.png`, `gnss_loss_curves.csv`, сводка `results/gnss_loss_summary.csv` (ошибка через 10/30/60 с и 10/25/50 м).
+- Выход: `results/<посл.>/gnss_loss.png`, `gnss_loss_curves.csv`, сводка `results/gnss_loss_summary_<набор>.csv`: ошибка через 10/30/60 с и 10/25/50 м и доступность -- доля моментов отказа (по всем запускам, включая сбойные), для которых оценка непрерывно выдавалась от начала окна до горизонта.
+
+Варианты метрики (сводка пишется в файл с суффиксом `--tag`):
+
+```bash
+... --gnss-loss --horizontal --tag xy                       # ошибка только в горизонтальной плоскости
+... --gnss-loss --horizontal --gnss-noise 1.5 2 --tag xy_noise   # погрешность привязки: 1,5 м на ось и 2° по курсу
+... --gnss-loss --horizontal --ext-yaw --tag xy_extyaw      # курс после отказа известен (магнитометр)
+.venv/bin/python -I scripts/imu_only.py SEQ --dataset sim --horizontal   # базовый уровень: только IMU
+```
+
+## Симуляция (ArduPilot SITL + Gazebo)
+
+```bash
+scripts/build_images.sh sim                                  # образ localhost/uav-sim
+scripts/run_sim.sh NAME mixed 40 5 --width 200 --length 200 --spacing 50   # один полёт -> data/sim/NAME
+.venv/bin/python -I scripts/euroc_to_bag.py data/sim/NAME --ros1 --ros2
+.venv/bin/python -I scripts/make_sim_configs.py data/sim/NAME configs/sim  # конфигурации систем под датчики стенда
+DATASET=sim CONFIG=sim scripts/run_openvins.sh NAME mono
+.venv/bin/python -I scripts/evaluate.py NAME --dataset sim --max-speed 15 --gnss-loss
+```
+
+- `sim/make_scene.py` -- сцены (поверхности `mixed`, `forest`, `field`) и модель аппарата с камерой в надир и IMU; `sim/fly_mission.py` -- полёт змейкой через MAVLink; `sim/record_gz.py` -- запись в формате EuRoC.
+- `scripts/run_sim_series.sh [RUNS]` -- вся серия из восьми полётов: запись, три системы по RUNS запусков, оценка (`logs/sim_series_eval.txt`). Выполненные шаги пропускаются.
+- `scripts/run_openvins_nocalib.sh [RUNS] [ПОЛЁТЫ]` -- вариант OpenVINS без онлайн-калибровки камеры (метод `openvins_nocalib`).
+- `scripts/run_sim_check.sh [RUNS]` -- два проверочных полёта с условиями и маршрутами вне серии, те же конфигурации.
+- Сводки, по которым построены таблицы отчёта, лежат в `summaries/`.

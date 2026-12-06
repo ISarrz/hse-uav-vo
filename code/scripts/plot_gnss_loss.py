@@ -21,6 +21,7 @@ METHODS = {
     "vins_mono_imu_loop_online": ("VINS-Fusion + петли", "#B2182B", "--"),
     "vins_mono_imu": ("VINS-Fusion (VIO)", "#009E73", "-."),
     "openvins_mono": ("OpenVINS", "#0072B2", ":"),
+    "openvins_nocalib": ("OpenVINS без онлайн-калибровки", "#56B4E9", "-"),
 }
 MIN_SAMPLES = 60  # отбрасываем горизонты, достигнутые лишь из нескольких t0
 
@@ -33,7 +34,12 @@ def main():
     ap.add_argument("--max", type=float, default=60)
     ap.add_argument("--titles", nargs="+", help="подписи панелей вместо имён последовательностей")
     ap.add_argument("--unit", choices=["cm", "m"], default="cm")
+    ap.add_argument("--tag", default="", help="вариант метрики: читать gnss_loss_curves_<tag>.csv")
+    ap.add_argument("--band", action="store_true", help="закрасить область между медианой и 90-м перцентилем")
+    ap.add_argument("--ymax", type=float, help="общий верхний предел оси ошибки (значения выше обрезаются)")
+    ap.add_argument("--skip", nargs="*", default=[], help="методы, которые не рисовать")
     args = ap.parse_args()
+    tag = f"_{args.tag}" if args.tag else ""
 
     n = len(args.sequences)
     cols = 3
@@ -44,18 +50,21 @@ def main():
     scale = 100 if args.unit == "cm" else 1
     for ax, seq, title in zip(axes, args.sequences, titles):
         curves = defaultdict(list)
-        with open(HERE / f"results/{seq}/gnss_loss_curves.csv") as f:
+        with open(HERE / f"results/{seq}/gnss_loss_curves{tag}.csv") as f:
             for r in csv.DictReader(f):
                 h = float(r["horizon"])
                 if r["axis"] == args.axis and h <= args.max and int(r["n"]) >= MIN_SAMPLES:
-                    curves[r["method"]].append((h, float(r["median_m"]) * scale))
+                    curves[r["method"]].append((h, float(r["median_m"]) * scale, float(r["p90_m"]) * scale))
         for method, (label, color, ls) in METHODS.items():
             pts = curves.get(method)
-            if pts:
-                ax.plot(*zip(*pts), color=color, ls=ls, lw=1.6)
+            if pts and method not in args.skip:
+                x, med, p90 = zip(*pts)
+                ax.plot(x, med, color=color, ls=ls, lw=1.6)
+                if args.band:
+                    ax.fill_between(x, med, p90, color=color, alpha=0.12, lw=0)
         ax.set_title(title, fontsize=10)
         ax.set_xlim(0, args.max)
-        ax.set_ylim(bottom=0)
+        ax.set_ylim(0, args.ymax)
         ax.grid(alpha=0.25, lw=0.5)
         ax.tick_params(labelsize=7)
         for side in ("top", "right"):
@@ -65,8 +74,9 @@ def main():
 
     leg = axes[n]
     leg.axis("off")
-    for label, color, ls in METHODS.values():
-        leg.plot([], [], color=color, ls=ls, lw=1.6, label=label)
+    for method, (label, color, ls) in METHODS.items():
+        if method not in args.skip:
+            leg.plot([], [], color=color, ls=ls, lw=1.6, label=label)
     leg.legend(loc="center", fontsize=10, frameon=False, handlelength=3)
     for ax in axes[n + 1:]:
         ax.axis("off")

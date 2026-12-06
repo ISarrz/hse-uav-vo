@@ -10,7 +10,7 @@ SEQ_DIR="$HERE/data/${DATASET:-euroc}/$SEQ"
 CONFIG="${CONFIG:-}"
 CFG_MOUNT=(); CFG_SRC=/opt/ws/src/open_vins/config/euroc_mav
 if [ -n "$CONFIG" ]; then CFG_MOUNT=(-v "$HERE/configs/$CONFIG/openvins":/cfg:ro,Z); CFG_SRC=/cfg; fi
-OUT="$HERE/results/$SEQ"
+OUT="${OUT:-$HERE/results/$SEQ}"   # OUT=... -- другой каталог результатов (варианты настройки)
 mkdir -p "$OUT"
 if [ "$MODE" = mono ]; then STEREO=false; NCAM=1; else STEREO=true; NCAM=2; fi
 
