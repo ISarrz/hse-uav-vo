@@ -1,0 +1,69 @@
+    \begin{table}[H]
+        \caption{Сравнение open-source методов визуальной и визуально-инерциальной навигации}
+        \label{table:vo_methods}
+        \scriptsize
+        \centering
+        \renewcommand{\arraystretch}{1.2}
+        \renewcommand\tabularxcolumn[1]{m{#1}}
+        \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}m{0.13\textwidth}|>{\centering\arraybackslash}m{0.11\textwidth}|>{\centering\arraybackslash}m{0.08\textwidth}|>{\centering\arraybackslash}m{0.08\textwidth}|>{\centering\arraybackslash}m{0.08\textwidth}|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|}
+            \hline
+            \makecell[c]{Класс/\\метод} &
+            \makecell[c]{Датчики} &
+            \makecell[c]{Точ-\\ность} &
+            \makecell[c]{Затраты} &
+            \makecell[c]{Петли} &
+            \makecell[c]{Основные\\преимущества} &
+            \makecell[c]{Основные\\недостатки}\\
+            \hline
+            \makecell[c]{Опт. поток\\\textbf{+ дальномер}} &
+            моно + дальномер + гироскоп & низкая & низкие & нет &
+            Минимальные затраты, штатная поддержка в автопилоте &
+            Только скорость; предположение о плоской поверхности\\
+            \hline
+            \makecell[c]{Прямые\\\textbf{DSO}} &
+            моно & средняя & средние & нет &
+            Работа при слабой текстуре &
+            Нет масштаба и IMU; чувствительность к экспозиции\\
+            \hline
+            \makecell[c]{Полупрямые\\\textbf{SVO Pro}} &
+            моно, стерео, + IMU & средняя & низкие & частично &
+            Очень быстрый, ориентирован на БПЛА &
+            Сложная настройка, ограниченная поддержка\\
+            \hline
+            \makecell[c]{Фильтр\\\textbf{ROVIO}} &
+            моно + IMU & средняя & низкие & нет &
+            Низкие затраты, работа при слабой текстуре &
+            Уступает по точности, проект не развивается\\
+            \hline
+            \makecell[c]{Фильтр\\\textbf{OpenVINS}} &
+            моно, стерео, + IMU & высокая & низкие & нет &
+            Онлайн-калибровка, консистентность, ROS~2, инструменты оценки &
+            Нет замыкания петель\\
+            \hline
+            \makecell[c]{Оптимизация\\\textbf{OKVIS}} &
+            стерео + IMU & средняя & средние & нет &
+            Строгая постановка, первая открытая оптимизационная VIO &
+            Уступает новым методам\\
+            \hline
+            \makecell[c]{Оптимизация\\\textbf{VINS-Fusion}} &
+            моно, стерео, + IMU, + GNSS & высокая & средние & есть &
+            Создан для БПЛА; оценка сдвига времени; объединение с GNSS &
+            Только ROS~1; требовательность к калибровке\\
+            \hline
+            \makecell[c]{Оптимизация\\\textbf{Basalt}} &
+            стерео + IMU & высокая & низкие & частично &
+            Высокая точность при низких затратах, лицензия BSD &
+            Требуется стереокамера\\
+            \hline
+            \makecell[c]{SLAM\\\textbf{ORB-SLAM3}} &
+            моно, стерео, RGB-D, + IMU & высокая & средние & есть &
+            Универсальность, мультикарты, высокая точность &
+            Чувствительность к однородной текстуре; ROS~1\\
+            \hline
+            \makecell[c]{Обучаемые\\\textbf{DPVO}} &
+            моно & высокая & высокие & нет &
+            Устойчивость в сложных сценах &
+            Требует GPU; нет масштаба\\
+            \hline
+        \end{tabularx}
+    \end{table}
