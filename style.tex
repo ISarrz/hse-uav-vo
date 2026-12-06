@@ -1,0 +1,132 @@
+% Общее оформление отчёта и документа к защите темы.
+% Требования: методические рекомендации по оформлению ВКР ОП «Прикладная математика»
+% (шрифт Times 14 пт, заголовки 18 пт, поля 2/1/2/2 см, интервал 1,5, отступ 1,25 см,
+% «Таблица N» справа над названием, «Рис. N.» под рисунком, сквозная нумерация,
+% перечисления с дефисом или буквами, список источников по ГОСТ).
+% Перед \input задаётся \reportroot -- путь к каталогу report относительно документа.
+
+\usepackage{geometry}
+\geometry{
+    left=2.0cm,
+    right=1.0cm,
+    top=2.0cm,
+    bottom=2.0cm
+}
+
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,russian]{babel}
+\usepackage{csquotes}
+
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{tempora}               % гарнитура Times с кириллицей
+\usepackage[varg]{newtxmath}       % математика в стиле Times
+
+\usepackage{graphicx}
+\graphicspath{{\reportroot graphics/}}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{colortbl}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage[flushleft]{threeparttable}
+\usepackage{tablefootnote}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds}
+\usepackage{pgf}
+\usepackage{subcaption}
+
+\usepackage{listings}
+
+\usepackage{indentfirst}
+\usepackage{setspace}
+
+\setlength{\parindent}{1.25cm}
+\onehalfspacing
+
+\emergencystretch=3em
+\tolerance=1000
+\sloppy
+
+% ---------- заголовки: разделы 18 пт, каждый раздел с новой страницы ----------
+\usepackage{titlesec}
+\titleformat{\section}{\fontsize{18}{22}\selectfont\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\fontsize{16}{20}\selectfont\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\newcommand{\sectionbreak}{\clearpage}
+
+% ---------- подписи: на 1 пт меньше основного текста ----------
+\usepackage{caption}
+\DeclareCaptionFont{capsize}{\fontsize{13}{15}\selectfont}
+\DeclareCaptionFormat{gosttable}{\hfill#1\par\centering#3\par}
+\captionsetup[table]{format=gosttable, font=capsize, position=top, skip=4pt}
+\captionsetup[figure]{name=Рис., labelsep=period, font=capsize, justification=centering}
+
+% ---------- перечисления: дефис; нумерованные -- а), б), ... затем 1), 2) ----------
+\usepackage{enumitem}
+\makeatletter
+\def\gostletter#1{\expandafter\@gostletter\csname c@#1\endcsname}
+\def\@gostletter#1{\ifcase#1\or а\or б\or в\or д\or е\or ж\or к\or л\or м\or н\or п\or р\or с\or т\or у\or ф\or х\or ц\or ч\or ш\or щ\or э\or ю\or я\fi}
+\AddEnumerateCounter{\gostletter}{\@gostletter}{м}
+\makeatother
+\setlist[itemize]{label=--}
+\setlist[enumerate,1]{label=\gostletter*), ref=\gostletter*}
+\setlist[enumerate,2]{label=\arabic*), ref=\arabic*}
+
+% ---------- счётчики для сведений об объёме в аннотации ----------
+\usepackage{lastpage}
+\usepackage{totcount}
+\regtotcounter{figure}
+\regtotcounter{table}
+
+% ---------- список источников по ГОСТ, в порядке упоминания ----------
+\usepackage[
+    backend=biber,
+    style=gost-numeric,
+    sorting=none,
+    autolang=other,
+    maxbibnames=4,
+    minbibnames=3
+]{biblatex}
+\edef\bibfilepath{\reportroot refs.bib}
+\expandafter\addbibresource\expandafter{\bibfilepath}
+% все источники в базе англоязычные, кроме явно помеченных
+\DeclareSourcemap{
+    \maps[datatype=bibtex]{
+        \map[overwrite=false]{
+            \step[fieldset=langid, fieldvalue={english}]
+        }
+    }
+}
+\newcounter{bibitems}
+\AtEveryBibitem{\stepcounter{bibitems}}
+\makeatletter
+\AtEndDocument{\immediate\write\@auxout{\string\gdef\string\bibtotal{\arabic{bibitems}}}}
+\makeatother
+\providecommand{\bibtotal}{0}
+\DefineBibliographyStrings{russian}{bibliography={Список использованных источников}, references={Список использованных источников}}
+
+% оглавление не глубже подразделов, чтобы уместиться в две страницы
+\setcounter{tocdepth}{2}
+
+\usepackage[
+    colorlinks=true,
+    citecolor=blue,
+    linkcolor=blue,
+    urlcolor=blue,
+    bookmarks=true,
+    bookmarksopen=true,
+    hypertexnames=true
+]{hyperref}
+
+\newcommand{\bibref}[3]{\hyperlink{#1}{#2 (#3)}}
+
+% раздел без номера, но в оглавлении (введение, заключение)
+\newcommand{\unnumberedsection}[1]{\section*{#1}\addcontentsline{toc}{section}{#1}}
+% заголовок без перехода на новую страницу (аннотация, ключевые слова)
+\newcommand{\plainheading}[1]{\par\vspace{1.5ex}{\noindent\fontsize{18}{22}\selectfont\bfseries #1\par}\vspace{1ex}}
