@@ -16,6 +16,13 @@
 
     scripts/evaluate.py MH_01_easy V1_02_medium
     scripts/evaluate.py MH_01_easy --gnss-loss --runs
+
+Варианты метрики потери GNSS (сводка пишется в отдельный файл, см. --tag):
+    --horizontal            ошибка только в горизонтальной плоскости;
+    --gnss-noise S_POS S_YAW  погрешность привязки до отказа: постоянный за окно
+                            сдвиг в плане (СКО S_POS, м на ось) и ошибка курса (СКО S_YAW, град);
+    --ext-yaw               после отказа курс известен из внешнего источника
+                            (магнитометр): приращения оценки доворачиваются по истинному курсу.
 """
 import argparse
 import copy
@@ -143,18 +150,39 @@ def align_window(ref, est, mask):
     return R, t
 
 
-def gnss_loss_samples(ref, est, window_s, t0_step_s):
-    """Для каждого t0 -- ошибки после t0 как функция времени и пройденного пути."""
+def rot_z(angle):
+    c, s = np.cos(angle), np.sin(angle)
+    return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+
+
+def yaw_of(R):
+    """Курс (поворот вокруг вертикали) матриц поворота, рад."""
+    return np.arctan2(R[..., 1, 0], R[..., 0, 0])
+
+
+def t0_grid(t_begin, t_end, window_s, t0_step_s):
+    return np.arange(t_begin + window_s, t_end, t0_step_s)
+
+
+def gnss_loss_samples(ref, est, window_s, t0_step_s, horizontal=False, noise=None, ext_yaw=False, rng=None):
+    """Для каждого t0 -- ошибки после t0 как функция времени и пройденного пути.
+
+    horizontal -- ошибка только в плоскости XY (высота известна по дальномеру/барометру);
+    noise = (s_pos, s_yaw_deg) -- погрешность привязки по GNSS и курсу до отказа;
+    ext_yaw -- курс после отказа берётся из внешнего источника (идеальный магнитометр).
+    """
     ts = ref.timestamps
     p_ref = ref.positions_xyz
     path = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(p_ref, axis=0), axis=1))]
+    R_ref_all = np.array(ref.poses_se3)[:, :3, :3]
+    R_est_all = np.array(est.poses_se3)[:, :3, :3]
 
     seg_id = np.zeros(len(ts), dtype=int)
     for k, ids in enumerate(segments(ts, est.positions_xyz)):
         seg_id[ids] = k
 
     samples = []  # (t0, dt, dist, err)
-    for t0 in np.arange(ts[0] + window_s, ts[-1], t0_step_s):
+    for t0 in t0_grid(ts[0], ts[-1], window_s, t0_step_s):
         i0 = np.searchsorted(ts, t0, side="right") - 1
         same = seg_id == seg_id[i0]
         win = same & (ts >= t0 - window_s) & (ts <= t0)
@@ -168,7 +196,22 @@ def gnss_loss_samples(ref, est, window_s, t0_step_s):
         if not after.any():
             continue
         p_est = est.positions_xyz[after] @ R.T + t
-        err = np.linalg.norm(p_est - p_ref[after], axis=1)
+        p0 = est.positions_xyz[i0] @ R.T + t
+        if ext_yaw:
+            # приращения оценки доворачиваются на разность истинного и оценённого курса
+            d_yaw = yaw_of(R_ref_all[after]) - yaw_of(R @ R_est_all[after])
+            steps = np.diff(np.vstack([p0, p_est]), axis=0)
+            c, s_ = np.cos(d_yaw), np.sin(d_yaw)
+            rot = np.stack([c * steps[:, 0] - s_ * steps[:, 1], s_ * steps[:, 0] + c * steps[:, 1], steps[:, 2]], axis=1)
+            p_est = p0 + np.cumsum(rot, axis=0)
+        if noise is not None:
+            # ошибка курса поворачивает продолжение траектории вокруг точки отказа,
+            # ошибка GNSS сдвигает её в плане
+            Rz = rot_z(np.radians(rng.normal(0.0, noise[1])))
+            shift = np.r_[rng.normal(0.0, noise[0], 2), 0.0]
+            p_est = (p_est - p0) @ Rz.T + p0 + shift
+        diff = p_est - p_ref[after]
+        err = np.linalg.norm(diff[:, :2] if horizontal else diff, axis=1)
         dt = ts[after] - t0
         dist = path[after] - path[i0]
         samples.append((t0, dt, dist, err))
@@ -252,8 +295,16 @@ def main():
     ap.add_argument("--dataset", default="euroc", help="папка в data/ (euroc, sim)")
     ap.add_argument("--max-speed", type=float, default=MAX_SPEED_MPS,
                     help="скорость, выше которой изменение оценки считается скачком, м/с")
+    ap.add_argument("--horizontal", action="store_true", help="ошибка после потери GNSS только в плоскости XY")
+    ap.add_argument("--gnss-noise", type=float, nargs=2, metavar=("S_POS", "S_YAW"),
+                    help="погрешность привязки до отказа: СКО положения (м на ось) и курса (град)")
+    ap.add_argument("--ext-yaw", action="store_true", help="после отказа курс известен из внешнего источника")
+    ap.add_argument("--seed", type=int, default=1, help="зерно для --gnss-noise")
+    ap.add_argument("--tag", default="", help="суффикс файлов сводки и кривых (для вариантов метрики)")
     args = ap.parse_args()
     globals()["MAX_SPEED_MPS"] = args.max_speed
+    rng = np.random.default_rng(args.seed)
+    tag = f"_{args.tag}" if args.tag else ""
 
     rows, gnss_rows = [], []
     failures = defaultdict(int)  # (последовательность, префикс метода) -> число аварийных завершений
@@ -273,7 +324,9 @@ def main():
 
         xy, curves, ref_for_plot = [], defaultdict(list), None
         samples_by_method = defaultdict(list)
+        runs_by_method = defaultdict(int)  # все запуски метода, включая пустые и разошедшиеся
         for est_path in files:
+            runs_by_method[method_name(est_path.stem)] += 1
             if est_path.stat().st_size == 0:
                 print(f"{seq}: {est_path.name} пуст -- система не выдала оценку")
                 continue
@@ -299,7 +352,8 @@ def main():
                 if ref_for_plot is None or ref.num_poses > ref_for_plot.num_poses:
                     ref_for_plot = ref
             if args.gnss_loss and not diverged and is_causal(method):
-                samples_by_method[method] += gnss_loss_samples(ref, est, args.window, args.t0_step)
+                samples_by_method[method] += gnss_loss_samples(
+                    ref, est, args.window, args.t0_step, args.horizontal, args.gnss_noise, args.ext_yaw, rng)
 
         if ref_for_plot is not None:
             plot_xy(ref_for_plot, xy, res / "traj_xy.png", seq)
@@ -310,22 +364,29 @@ def main():
             g = {"sequence": seq, "method": method, "t0_count": len(samples)}
             for h in TIME_HORIZONS_S:
                 g[f"err_{h}s_m"], g[f"n_{h}s"] = error_at(samples, "time", h)
+                # доступность: доля моментов отказа (по всем запускам, включая сбойные),
+                # для которых оценка непрерывно выдавалась от t0 - W до t0 + h
+                possible = len(t0_grid(gt_ts[0], gt_ts[-1] - h, args.window, args.t0_step)) * runs_by_method[method]
+                g[f"avail_{h}s"] = g[f"n_{h}s"] / possible if possible else float("nan")
             for h in DIST_HORIZONS_M:
                 g[f"err_{h}m_m"], g[f"n_{h}m"] = error_at(samples, "dist", h)
             gnss_rows.append(g)
         if curves:
-            plot_gnss_curves(curves, res / "gnss_loss.png", seq)
-            with open(res / "gnss_loss_curves.csv", "w", newline="") as f:
+            if not tag:
+                plot_gnss_curves(curves, res / "gnss_loss.png", seq)
+            with open(res / f"gnss_loss_curves{tag}.csv", "w", newline="") as f:
                 w = csv.DictWriter(f, fieldnames=["method", "axis", "horizon", "n", "mean_m", "median_m", "p90_m"])
                 w.writeheader()
                 for method, rs in curves.items():
                     for r in rs:
                         w.writerow({"method": method, **r})
 
-    write_csv(HERE / "results/summary.csv", rows)
+    # сводки -- отдельные файлы для каждого набора данных и варианта метрики
+    if not tag:
+        write_csv(HERE / f"results/summary_{args.dataset}.csv", rows)
     print_summary(rows, args.runs, failures)
     if gnss_rows:
-        write_csv(HERE / "results/gnss_loss_summary.csv", gnss_rows)
+        write_csv(HERE / f"results/gnss_loss_summary_{args.dataset}{tag}.csv", gnss_rows)
         print_gnss(gnss_rows)
 
 
@@ -362,10 +423,12 @@ def print_summary(rows, by_method, failures=None):
 
 def print_gnss(rows):
     hdr = " ".join(f"{h:>4d}с" for h in TIME_HORIZONS_S) + " " + " ".join(f"{h:>4d}м" for h in DIST_HORIZONS_M)
+    hdr += "  доступность " + "/".join(f"{h}с" for h in TIME_HORIZONS_S)
     print(f"\nОшибка после потери GNSS, м (медиана по t0)\n{'последовательность':18s} {'метод':26s} {hdr}")
     for r in rows:
         vals = [r[f"err_{h}s_m"] for h in TIME_HORIZONS_S] + [r[f"err_{h}m_m"] for h in DIST_HORIZONS_M]
-        print(f"{r['sequence']:18s} {r['method']:26s} " + " ".join(f"{v:5.2f}" for v in vals))
+        avail = "/".join(f"{r[f'avail_{h}s']:.0%}" for h in TIME_HORIZONS_S)
+        print(f"{r['sequence']:18s} {r['method']:26s} " + " ".join(f"{v:5.2f}" for v in vals) + f"  {avail}")
 
 
 if __name__ == "__main__":

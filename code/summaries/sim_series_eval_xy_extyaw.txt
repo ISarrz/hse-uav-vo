@@ -1,0 +1,95 @@
+последовательность метод                      запусков сбоев расх.        ATE,см      дрейф,% покрытие
+mixed_a40_v5       openvins_mono                     3     0     0  374.5 ±  7.8  4.11 ± 0.07      98%
+mixed_a40_v5       openvins_nocalib                  1     0     0  132.9 ±  0.0  2.88 ± 0.00      82%
+mixed_a40_v5       orbslam3_mono_inertial_online        3     0     0 247.2 ± 233.0  3.91 ± 2.94      39%
+mixed_a40_v5       orbslam3_mono_inertial            3     0     1 395.3 ± 277.3  5.31 ± 3.84      37%
+mixed_a40_v5       vins_mono_imu_loop_online         3     0     0  660.9 ±  6.2  4.59 ± 0.04      56%
+mixed_a40_v5       vins_mono_imu_loop                3     0     0  738.7 ±  6.2  5.17 ± 0.04      98%
+mixed_a40_v5       vins_mono_imu                     3     0     0  847.9 ±  9.8  5.15 ± 0.04      98%
+forest_a40_v5      openvins_mono                     3     0     0  299.6 ±  8.4  4.22 ± 0.04      98%
+forest_a40_v5      openvins_nocalib                  1     0     0  240.1 ±  0.0  2.53 ± 0.00      98%
+forest_a40_v5      orbslam3_mono_inertial_online        3     2     3             -            -     nan%
+forest_a40_v5      orbslam3_mono_inertial            1     2     1             -            -     nan%
+forest_a40_v5      vins_mono_imu_loop_online         3     0     0  542.2 ±  5.6  4.32 ± 0.19      55%
+forest_a40_v5      vins_mono_imu_loop                3     0     0  736.7 ± 38.9  5.54 ± 0.26      98%
+forest_a40_v5      vins_mono_imu                     3     0     0  725.8 ± 46.7  5.54 ± 0.30      98%
+field_a40_v5       openvins_mono                     3     0     0  444.9 ± 11.2  3.72 ± 0.12      98%
+field_a40_v5       openvins_nocalib                  1     0     0  215.5 ±  0.0  2.88 ± 0.00      98%
+field_a40_v5       orbslam3_mono_inertial_online        3     1     1   94.9 ±  9.5  1.31 ± 0.06      81%
+field_a40_v5       orbslam3_mono_inertial            2     1     0  102.1 ± 16.7  0.74 ± 0.09      89%
+field_a40_v5       vins_mono_imu_loop_online         3     0     0 1308.1 ± 36.9  4.79 ± 0.14      98%
+field_a40_v5       vins_mono_imu_loop                3     0     0 1343.1 ± 36.1  4.69 ± 0.12      98%
+field_a40_v5       vins_mono_imu                     3     0     0 1308.1 ± 36.9  4.79 ± 0.14      98%
+mixed_a20_v5       openvins_mono                     3     0     0  651.3 ±  0.0  6.69 ± 0.00      98%
+mixed_a20_v5       openvins_nocalib                  1     0     0  210.4 ±  0.0  3.14 ± 0.00      98%
+mixed_a20_v5       orbslam3_mono_inertial_online        3     1     1  140.7 ± 10.2  1.69 ± 0.08      51%
+mixed_a20_v5       orbslam3_mono_inertial            2     1     0  193.4 ± 58.3  1.32 ± 0.04      91%
+mixed_a20_v5       vins_mono_imu_loop_online         3     0     0  589.9 ±  2.3  4.66 ± 0.07      55%
+mixed_a20_v5       vins_mono_imu_loop                3     0     0  642.8 ± 22.9  5.01 ± 0.17      98%
+mixed_a20_v5       vins_mono_imu                     3     0     0  677.4 ± 21.3  4.95 ± 0.15      98%
+mixed_a80_v5       openvins_mono                     3     0     0  359.5 ±  0.0  5.80 ± 0.00      98%
+mixed_a80_v5       openvins_nocalib                  1     0     0  601.8 ±  0.0  5.07 ± 0.00      69%
+mixed_a80_v5       orbslam3_mono_inertial_online        3     3     3             -            -     nan%
+mixed_a80_v5       vins_mono_imu_loop_online         3     0     0  872.7 ± 10.8  7.28 ± 0.21      54%
+mixed_a80_v5       vins_mono_imu_loop                3     0     0 1158.6 ± 12.6  9.96 ± 0.11      98%
+mixed_a80_v5       vins_mono_imu                     3     0     0 1134.4 ± 12.9  9.19 ± 0.18      98%
+mixed_a120_v5      openvins_mono                     3     0     3             -            -     nan%
+mixed_a120_v5      openvins_nocalib                  1     0     1             -            -     nan%
+mixed_a120_v5      orbslam3_mono_inertial_online        3     0     0 236.0 ± 136.7  2.94 ± 1.13      90%
+mixed_a120_v5      orbslam3_mono_inertial            3     0     0 191.3 ± 116.9  2.47 ± 1.39      54%
+mixed_a120_v5      vins_mono_imu_loop_online         3     0     0  848.8 ± 23.6 10.18 ± 0.28      33%
+mixed_a120_v5      vins_mono_imu_loop                3     0     0 1102.5 ± 42.2 11.61 ± 0.46      98%
+mixed_a120_v5      vins_mono_imu                     3     0     0  881.9 ±  4.7  9.02 ± 0.03      90%
+mixed_a40_v3       openvins_mono                     3     0     0  621.8 ± 52.4  6.09 ± 0.70      99%
+mixed_a40_v3       openvins_nocalib                  1     0     0  477.0 ±  0.0  4.34 ± 0.00      99%
+mixed_a40_v3       orbslam3_mono_inertial_online        3     0     2   42.1 ±  0.0  1.69 ± 0.00      33%
+mixed_a40_v3       orbslam3_mono_inertial            3     0     0   65.5 ± 73.1   nan ±  nan      32%
+mixed_a40_v3       vins_mono_imu_loop_online         3     0     0  297.3 ±  7.2  2.49 ± 0.18      57%
+mixed_a40_v3       vins_mono_imu_loop                3     0     0  979.9 ± 22.6  5.61 ± 0.20      98%
+mixed_a40_v3       vins_mono_imu                     3     0     0 1017.2 ±  3.6  5.63 ± 0.25      99%
+mixed_a40_v10      openvins_mono                     3     0     0  240.2 ±  0.9  4.62 ± 0.28      97%
+mixed_a40_v10      openvins_nocalib                  1     0     0  174.0 ±  0.0  3.48 ± 0.00      97%
+mixed_a40_v10      orbslam3_mono_inertial_online        3     0     0   75.3 ± 20.3  1.75 ± 0.20      39%
+mixed_a40_v10      orbslam3_mono_inertial            3     0     0 169.6 ± 115.5  1.98 ± 1.40      60%
+mixed_a40_v10      vins_mono_imu_loop_online         3     0     0  619.3 ± 12.0  5.49 ± 0.13      51%
+mixed_a40_v10      vins_mono_imu_loop                3     0     0  541.9 ± 37.5  4.54 ± 0.13      96%
+mixed_a40_v10      vins_mono_imu                     3     0     0  531.8 ±  9.9  4.44 ± 0.11      97%
+
+Ошибка после потери GNSS, м (медиана по t0)
+последовательность метод                        10с   30с   60с   10м   25м   50м  доступность 10с/30с/60с
+mixed_a40_v5       openvins_mono               1.00  2.48  3.70  0.59  0.78  1.09  98%/98%/98%
+mixed_a40_v5       openvins_nocalib            0.65  1.01  1.34  0.38  0.49  0.67  82%/80%/78%
+mixed_a40_v5       orbslam3_mono_inertial_online  1.00  1.85  1.90  0.52  0.70  1.00  51%/38%/27%
+mixed_a40_v5       vins_mono_imu_loop_online   2.45  6.87 10.39  1.21  1.81  2.50  92%/85%/72%
+mixed_a40_v5       vins_mono_imu               2.86  7.67 10.74  1.40  2.06  2.89  98%/98%/98%
+forest_a40_v5      openvins_mono               1.02  2.24  3.14  0.46  0.71  1.08  98%/98%/98%
+forest_a40_v5      openvins_nocalib            0.56  1.02  1.67  0.32  0.38  0.54  98%/98%/98%
+forest_a40_v5      vins_mono_imu_loop_online   3.53  6.88  8.12  1.66  2.30  3.57  92%/85%/72%
+forest_a40_v5      vins_mono_imu               3.37  7.09  9.51  1.57  2.27  3.38  98%/98%/98%
+field_a40_v5       openvins_mono               0.91  1.66  2.52  0.47  0.62  0.95  98%/98%/98%
+field_a40_v5       openvins_nocalib            0.96  1.80  2.14  0.42  0.66  0.98  98%/98%/98%
+field_a40_v5       orbslam3_mono_inertial_online  0.37  0.54  0.58  0.19  0.25  0.37  55%/52%/50%
+field_a40_v5       vins_mono_imu_loop_online   2.10  5.20  8.88  0.89  1.40  2.26  98%/98%/98%
+field_a40_v5       vins_mono_imu               2.10  5.20  8.88  0.89  1.40  2.26  98%/98%/98%
+mixed_a20_v5       openvins_mono               2.54  4.04  5.45  1.30  1.90  2.51  98%/98%/98%
+mixed_a20_v5       openvins_nocalib            0.96  1.88  2.23  0.51  0.73  1.01  98%/98%/98%
+mixed_a20_v5       orbslam3_mono_inertial_online  0.65  1.32  1.52  0.33  0.43  0.61  52%/46%/36%
+mixed_a20_v5       vins_mono_imu_loop_online   2.32  5.98  8.83  1.02  1.52  2.33  92%/85%/73%
+mixed_a20_v5       vins_mono_imu               2.19  7.32 10.53  1.01  1.49  2.19  98%/98%/98%
+mixed_a80_v5       openvins_mono               1.41  2.89  3.95  0.73  1.04  1.44  98%/98%/98%
+mixed_a80_v5       openvins_nocalib            1.40  3.09  6.09  0.73  0.96  1.44  68%/66%/62%
+mixed_a80_v5       vins_mono_imu_loop_online   6.48 13.09 12.40  3.09  4.53  6.48  91%/84%/72%
+mixed_a80_v5       vins_mono_imu               5.98 12.52 13.36  3.02  4.34  6.18  98%/98%/98%
+mixed_a120_v5      orbslam3_mono_inertial_online  0.98  1.90  2.08  0.57  0.73  1.00  90%/89%/88%
+mixed_a120_v5      vins_mono_imu_loop_online   7.15 13.68 11.24  3.46  5.18  7.33  79%/61%/35%
+mixed_a120_v5      vins_mono_imu               6.75 13.11 15.82  3.35  4.95  7.09  92%/89%/87%
+mixed_a40_v3       openvins_mono               1.55  3.23  4.08  0.97  1.45  2.31  98%/98%/98%
+mixed_a40_v3       openvins_nocalib            1.32  2.49  3.32  0.79  1.19  1.88  98%/98%/98%
+mixed_a40_v3       orbslam3_mono_inertial_online  0.47  0.86  1.39  0.26  0.41  0.59  29%/26%/21%
+mixed_a40_v3       vins_mono_imu_loop_online   1.44  2.96  3.92  0.84  1.34  1.93  94%/90%/83%
+mixed_a40_v3       vins_mono_imu               1.40  2.86  4.58  0.83  1.27  1.77  98%/98%/98%
+mixed_a40_v10      openvins_mono               1.61  2.48  3.97  0.89  1.07  1.41  97%/97%/97%
+mixed_a40_v10      openvins_nocalib            1.24  1.50  1.83  0.67  0.83  1.03  97%/97%/97%
+mixed_a40_v10      orbslam3_mono_inertial_online  0.76  0.83  0.67  0.43  0.51  0.67  46%/30%/10%
+mixed_a40_v10      vins_mono_imu_loop_online   3.56  5.30  7.92  1.62  1.96  2.72  85%/71%/45%
+mixed_a40_v10      vins_mono_imu               3.45  5.87  6.23  1.58  1.94  2.72  97%/97%/97%

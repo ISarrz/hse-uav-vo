@@ -1,0 +1,27 @@
+последовательность метод                      запусков сбоев расх.        ATE,см      дрейф,% покрытие
+check_mixed_a60_v7 openvins_mono                     3     0     0  223.6 ± 33.9  3.59 ± 0.01      97%
+check_mixed_a60_v7 openvins_nocalib                  1     0     0  216.6 ±  0.0  3.61 ± 0.00      71%
+check_mixed_a60_v7 orbslam3_mono_inertial_online        3     0     0  181.9 ± 35.3  2.69 ± 0.64      44%
+check_mixed_a60_v7 orbslam3_mono_inertial            3     0     1  179.9 ± 48.9  2.33 ± 0.81      42%
+check_mixed_a60_v7 vins_mono_imu_loop_online         3     0     0  549.3 ± 20.5  4.94 ± 0.10      48%
+check_mixed_a60_v7 vins_mono_imu_loop                3     0     0  853.4 ± 75.6  6.65 ± 0.20      97%
+check_mixed_a60_v7 vins_mono_imu                     3     0     0  855.2 ± 71.2  6.15 ± 0.56      95%
+check_forest_a30_v8 openvins_mono                     3     0     0 701.7 ± 232.6  6.11 ± 0.08      91%
+check_forest_a30_v8 openvins_nocalib                  1     0     1             -            -     nan%
+check_forest_a30_v8 orbslam3_mono_inertial_online        3     0     0  344.2 ± 93.6  3.41 ± 0.80      42%
+check_forest_a30_v8 orbslam3_mono_inertial            3     0     0 387.1 ± 109.5  2.35 ± 0.53      85%
+check_forest_a30_v8 vins_mono_imu_loop_online         3     0     0 1516.1 ± 66.5  7.07 ± 0.40      68%
+check_forest_a30_v8 vins_mono_imu_loop                3     0     0 1130.2 ± 70.6  6.67 ± 0.11      97%
+check_forest_a30_v8 vins_mono_imu                     3     0     0 1503.8 ± 61.6  6.46 ± 0.10      97%
+
+Ошибка после потери GNSS, м (медиана по t0)
+последовательность метод                        10с   30с   60с   10м   25м   50м  доступность 10с/30с/60с
+check_mixed_a60_v7 openvins_mono               1.09  2.02  2.00  0.67  0.79  1.08  96%/95%/95%
+check_mixed_a60_v7 openvins_nocalib            1.30  2.43  3.14  0.63  0.82  1.14  87%/77%/59%
+check_mixed_a60_v7 orbslam3_mono_inertial_online  1.52  2.54  2.18  0.74  0.98  1.40  38%/35%/30%
+check_mixed_a60_v7 vins_mono_imu_loop_online   4.04  8.61 10.73  2.39  2.73  3.65  82%/70%/49%
+check_mixed_a60_v7 vins_mono_imu               4.08  8.61 11.32  2.40  2.72  3.72  93%/91%/90%
+check_forest_a30_v8 openvins_mono               2.61  4.61  7.66  1.13  1.47  2.01  93%/90%/88%
+check_forest_a30_v8 orbslam3_mono_inertial_online  1.96  4.56  6.35  0.72  1.12  1.64  55%/38%/19%
+check_forest_a30_v8 vins_mono_imu_loop_online   7.25 16.52 20.40  2.90  3.86  5.01  91%/83%/68%
+check_forest_a30_v8 vins_mono_imu               6.90 16.36 19.30  2.70  3.21  4.86  98%/97%/97%
