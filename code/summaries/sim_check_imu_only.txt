@@ -1,0 +1,2 @@
+check_mixed_a60_v7 imu_only     1.07   22.24  135.40
+check_forest_a30_v8 imu_only     0.83   18.32  105.32

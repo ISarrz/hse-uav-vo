@@ -100,4 +100,6 @@ DATASET=sim CONFIG=sim scripts/run_openvins.sh NAME mono
 - `scripts/run_sim_series.sh [RUNS]` -- вся серия из восьми полётов: запись, три системы по RUNS запусков, оценка (`logs/sim_series_eval.txt`). Выполненные шаги пропускаются.
 - `scripts/run_openvins_nocalib.sh [RUNS] [ПОЛЁТЫ]` -- вариант OpenVINS без онлайн-калибровки камеры (метод `openvins_nocalib`).
 - `scripts/run_sim_check.sh [RUNS]` -- два проверочных полёта с условиями и маршрутами вне серии, те же конфигурации.
-- Сводки, по которым построены таблицы отчёта, лежат в `summaries/`.
+- `scripts/diag_drift.py data/sim ПОЛЁТ ...` -- масштаб и уход курса итоговых траекторий (таблица отчёта о составе ошибки).
+- `scripts/plot_trajectories.py ПОЛЁТ ... --dataset sim --max-ate 20 --out FILE` -- траектории в плане.
+- Сводки, по которым построены таблицы отчёта, лежат в `summaries/`: `sim_series_eval*.txt` (варианты метрики: в пространстве, `_xy`, `_xy_noise`, `_xy_extyaw`, `_fi60` -- штатный порог OpenVINS), `sim_imu_only.txt`, `sim_series_drift.csv`, `sim_check_*.txt` и соответствующие `gnss_loss_summary_sim_*.csv`.
